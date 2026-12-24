@@ -1,5 +1,5 @@
 {
-  "name": "pembayaranlistrikponpes",
+  "name": "kostmanagement",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,12 +9,20 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2",
+    "jose": "^6.3.1",
+    "lucide-react": "^1.96.0",
+    "mysql2": "^3.27.0",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "sweetalert2": "^11.26.28"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/react": "19.3.4",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
