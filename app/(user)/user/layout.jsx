@@ -1,28 +1,42 @@
-import { requireRole } from "@/lib/auth";
 
+import { requireRole } from "@/lib/auth";
 import UserSidebar from "@/components/user/UserSidebar";
-import UserNavbar from "@/components/user/UserNavbar";
+import UserTopbar from "@/components/user/UserTopbar";
 
 export default async function UserLayout({ children }) {
-  const user = await requireRole("user");
+  const session = await requireRole("user");
 
   return (
-    <div className="d-flex min-vh-100 bg-light">
-      <UserSidebar />
+    <div
+      className="d-flex bg-light"
+      style={{ minHeight: "100vh" }}
+    >
+      {/* Sidebar desktop */}
+      <div className="d-none d-lg-block">
+        <UserSidebar />
+      </div>
 
-      <div className="flex-grow-1" style={{ minWidth: 0 }}>
-        <UserNavbar user={user} />
+      <main
+        className="flex-grow-1"
+        style={{ minWidth: 0 }}
+      >
+        <UserTopbar session={session} />
 
-        <main className="p-4">
+        <div className="container-fluid p-3 p-lg-4">
           {children}
-        </main>
+        </div>
 
         <footer className="bg-white border-top px-4 py-3">
-          <small className="text-secondary">
-            © 2026 Management Kos
-          </small>
+          <div className="d-flex flex-wrap justify-content-between gap-2">
+            <small className="text-muted">
+              © {new Date().getFullYear()} Kos Management System
+            </small>
+            <small className="text-muted">
+              Portal Penghuni
+            </small>
+          </div>
         </footer>
-      </div>
+      </main>
     </div>
   );
 }

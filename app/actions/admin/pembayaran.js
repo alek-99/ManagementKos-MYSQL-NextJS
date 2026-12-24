@@ -7,8 +7,9 @@ import { redirect } from "next/navigation";
 
 const BASE_PATH = "/admin/pembayaran";
 
+
 export async function setujuiPembayaran(formData) {
-  await requireRole("admin");
+  const admin = await requireRole("admin");
 
   const id = Number(formData.get("id"));
 
@@ -16,7 +17,6 @@ export async function setujuiPembayaran(formData) {
     redirect(`${BASE_PATH}?error=ID pembayaran tidak valid`);
   }
 
-  const admin = await requireRole("admin");
   const connection = await pool.getConnection();
 
   try {
@@ -60,8 +60,7 @@ export async function setujuiPembayaran(formData) {
       throw new Error("Tagihan sudah lunas.");
     }
 
-    // Skema ini belum mendukung pembayaran cicilan.
-    // Nominal pembayaran harus sama dengan nominal tagihan.
+    // Validasi nominal pembayaran.
     if (
       Number(pembayaran.jumlah_bayar) !==
       Number(tagihan.jumlah_tagihan)
@@ -71,6 +70,7 @@ export async function setujuiPembayaran(formData) {
       );
     }
 
+    // Setujui pembayaran.
     await connection.execute(
       `UPDATE pembayaran
        SET status = 'disetujui',
@@ -81,11 +81,39 @@ export async function setujuiPembayaran(formData) {
       [admin.id, id]
     );
 
+    // Tandai tagihan sebagai lunas.
     await connection.execute(
       `UPDATE tagihan
        SET status = 'lunas'
        WHERE id = ?`,
       [tagihan.id]
+    );
+
+    // Buat notifikasi untuk penghuni.
+    await connection.execute(
+      `INSERT INTO notifikasi (
+        user_id,
+        pengirim_id,
+        tipe,
+        judul,
+        pesan,
+        referensi_tipe,
+        referensi_id,
+        status,
+        created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [
+        pembayaran.user_id,
+        admin.id,
+        "pembayaran_disetujui",
+        "Pembayaran Berhasil Diverifikasi",
+        `Pembayaran tagihan Anda sebesar Rp${Number(
+          pembayaran.jumlah_bayar
+        ).toLocaleString("id-ID")} telah disetujui oleh admin. Tagihan sekarang berstatus lunas.`,
+        "pembayaran",
+        id,
+        "belum_dibaca",
+      ]
     );
 
     await connection.commit();
@@ -94,20 +122,28 @@ export async function setujuiPembayaran(formData) {
     connection.release();
 
     redirect(
-      `${BASE_PATH}/detail/${id}?error=${encodeURIComponent(error.message)}`
+      `${BASE_PATH}/detail/${id}?error=${encodeURIComponent(
+        error.message || "Gagal menyetujui pembayaran."
+      )}`
     );
   }
 
   connection.release();
 
+  // Refresh halaman admin dan penghuni.
   revalidatePath(BASE_PATH);
   revalidatePath(`/admin/pembayaran/detail/${id}`);
   revalidatePath("/admin/tagihan");
+
+  revalidatePath("/user/notifikasi");
+  revalidatePath("/user/dashboard");
+  revalidatePath("/user/pembayaran");
 
   redirect(
     `${BASE_PATH}/detail/${id}?success=Pembayaran berhasil disetujui`
   );
 }
+
 
 export async function tolakPembayaran(formData) {
   await requireRole("admin");
